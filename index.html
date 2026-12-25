@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Last Tile</title>
+<meta name="description" content="A two-player tile game. One lays tiles across, the other lays them down. If you can't fit a tile, you lose. Play on one device or two.">
+<meta name="theme-color" content="#123f3c"><link rel="icon" href="icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap">
+<style>
+/* A mosaic floor at dusk: deep green ground, pale stone squares, marigold and cobalt glaze. One look in both themes. */
+:root{color-scheme:dark;--bg:#123f3c;--deep:#0b2c2a;--lift:#1d5550;--line:#6fa39d;--text:#eef7f3;--soft:#b5d3cd;--a:#ffb81c;--aInk:#2b1c00;--d:#3553e6;--dInk:#fff;--warn:#ffd9a0}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:500 17px/1.4 "Bricolage Grotesque","Trebuchet MS",sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,p,fieldset{margin:0;padding:0;border:0}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:12px;min-height:46px;padding:8px 16px;background:var(--lift);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+:is(button,input):focus-visible,label:has(:focus-visible),#board:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.go{background:var(--text);color:var(--deep);font-weight:800;font-size:19px;min-height:54px;width:100%}
+.warn{color:var(--warn)}
+#home{min-height:100%;max-width:460px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px;justify-content:center}
+h1{font-size:clamp(46px,15vw,68px);line-height:.95;font-weight:800;letter-spacing:-.03em}
+#art{display:block;width:100%;height:auto}
+.opts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--deep);padding:4px;border-radius:14px;margin-top:6px}
+.opts label{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;min-height:44px;border-radius:10px;cursor:pointer;line-height:1.1;padding:4px}
+.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opts label:has(:checked){background:var(--text);color:var(--deep);font-weight:700}
+legend{padding:0;color:var(--soft)}
+.chip{flex:none;display:inline-block;border-radius:4px;background:var(--a);width:24px;height:12px}.chip.d{background:var(--d);width:12px;height:24px}
+.stack{display:flex;flex-direction:column;gap:16px}
+#join{display:flex;gap:8px}#join input{flex:1;min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--deep);padding:6px 14px;text-transform:uppercase}#join input::placeholder{color:var(--soft);opacity:1}
+#code{font-size:clamp(36px,12vw,52px);font-weight:800;line-height:1}
+#play{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));max-width:900px;margin:auto}
+#who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;padding:8px 14px;border-radius:14px;background:var(--deep);color:var(--soft);line-height:1.2}
+.side b{font-size:19px;color:var(--text)}.side span{font-size:15px}.side strong{grid-row:1/3;grid-column:2;font-size:34px;font-weight:800;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
+.side.on{background:var(--a);color:var(--aInk)}.side.on :is(b,strong){color:inherit}.side.d.on{background:var(--d);color:var(--dInk)}
+#say{text-align:center;font-size:22px;font-weight:800;line-height:1.2;min-height:54px;display:grid;align-content:center}#say small{display:block;font-size:15px;font-weight:500;color:var(--soft)}#say small.warn{color:var(--warn)}
+#hold{container-type:size;display:grid;place-items:center}
+#board{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:4%}
+#board.can{cursor:pointer}
+#foot{display:flex;gap:8px;justify-content:center;min-height:54px}#foot button{flex:1;max-width:220px}#foot .go{flex:2;max-width:320px;width:auto}
+.tile.new{animation:lay .28s cubic-bezier(.2,1.3,.5,1);transform-box:fill-box;transform-origin:center}
+.tile.win{animation:hop .5s both;transform-box:fill-box;transform-origin:center}
+@keyframes lay{from{transform:scale(1.35);opacity:0}}@keyframes hop{40%{transform:scale(1.12)}}
+@media (orientation:landscape) and (max-height:560px){#play{grid-template:"w b" auto "s b" 1fr "f b" auto/minmax(220px,1fr) auto;max-width:none}#who{grid-area:w}#say{grid-area:s}#foot{grid-area:f;flex-wrap:wrap}#hold{grid-area:b;width:calc(100dvh - 22px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<main id="home">
+  <svg id="art" viewBox="0 0 8 2" aria-hidden="true"></svg>
+  <div><h1>Last Tile</h1><p style="margin-top:10px">Take turns covering two empty squares. One player lays tiles across, the other lays them down. If you can't fit a tile, you lose.</p></div>
+  <p id="note" class="warn" role="status" hidden></p>
+  <div id="setup" class="stack">
+    <fieldset><legend>Play with</legend><div class="opts" id="oMode"></div></fieldset>
+    <fieldset id="fLevel"><legend>Computer level</legend><div class="opts" id="oLevel"></div></fieldset>
+    <fieldset id="fSide"><legend>Your tiles</legend><div class="opts" id="oSide"></div></fieldset>
+    <fieldset><legend>Board</legend><div class="opts" id="oSize"></div></fieldset>
+    <button class="go" id="bGo">Play</button>
+    <button id="bResume" hidden>Carry on your last game</button>
+    <form id="join"><input id="jCode" aria-label="Game code" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14"><button>Join</button></form>
+  </div>
+  <div id="wait" class="stack" hidden>
+    <div id="mine"><p>Your game code</p><p id="code"></p></div>
+    <p id="wSay" role="status"></p>
+    <button class="go" id="bShare">Send invite link</button><button id="bCancel">Cancel</button>
+  </div>
+</main>
+<main id="play" hidden>
+  <div id="who"><div class="side"><b></b><span></span><strong></strong></div><div class="side d"><b></b><span></span><strong></strong></div></div>
+  <div id="say" role="status"></div>
+  <div id="hold"><svg id="board" tabindex="0" role="application" aria-label="Board. Use the arrow keys to aim and Enter to lay a tile."></svg></div>
+  <div id="foot"><button id="bHome">Menu</button><button id="bUndo">Undo</button><button class="go" id="bAgain">Play again</button></div>
+</main>
+<script src="rules.js?v=1"></script><script src="online.js?v=1"></script><script src="game.js?v=1"></script>
+</body></html>
